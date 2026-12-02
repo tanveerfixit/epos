@@ -361,7 +361,7 @@ export default function DeviceDetailView({ deviceId, onBack, onOpenPrinterSettin
       color: device.color ?? '',
       gb: device.gb ?? '',
       ram: device.ram ?? '',
-      condition: device.condition ?? 'New',
+      condition: device.condition ?? '',
       cost_price: device.cost_price ?? '',
       selling_price: device.selling_price ?? '',
       unlocked: device.unlocked ?? 'Unknown',
@@ -617,7 +617,7 @@ export default function DeviceDetailView({ deviceId, onBack, onOpenPrinterSettin
                   </div>
                   <div className="py-2.5 flex justify-between gap-4">
                     <dt className="text-neutral-500 dark:text-neutral-400">Condition</dt>
-                    <dd className="font-medium text-neutral-900 dark:text-neutral-100">{device.condition || 'New'}</dd>
+                    <dd className="font-medium text-neutral-900 dark:text-neutral-100">{device.condition || '—'}</dd>
                   </div>
                   <div className="py-2.5 flex justify-between gap-4">
                     <dt className="text-neutral-500 dark:text-neutral-400">Color</dt>
@@ -1031,6 +1031,7 @@ export default function DeviceDetailView({ deviceId, onBack, onOpenPrinterSettin
                   onChange={e => setEditForm({...editForm, condition: e.target.value})}
                   className="w-full border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer h-9.5"
                 >
+                  <option value="">— Blank —</option>
                   <option value="New">New</option>
                   <option value="Grade A">Grade A</option>
                   <option value="Grade B">Grade B</option>

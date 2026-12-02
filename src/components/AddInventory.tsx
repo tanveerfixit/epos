@@ -356,7 +356,7 @@ export default function AddInventory({
 
   const handleAddMore = () => {
     setSavedBatch(null);
-    setItems([{ imei: '', color: '', gb: '128', condition: 'New' }]);
+    setItems([{ imei: '', color: '', gb: '128', condition: '' }]);
     setPoNumber('');
     setTimeout(() => {
       imeiInputRefs.current[0]?.focus();

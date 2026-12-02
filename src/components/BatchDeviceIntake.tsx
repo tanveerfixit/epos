@@ -115,7 +115,7 @@ export default function BatchDeviceIntake({
   const [bulkTargetSkuId, setBulkTargetSkuId] = useState<number | null>(null);
   const [bulkStorage, setBulkStorage] = useState('128GB');
   const [bulkColor, setBulkColor] = useState('Black');
-  const [bulkCondition, setBulkCondition] = useState('New');
+  const [bulkCondition, setBulkCondition] = useState('');
 
   // Success & Label Printing State
   const [savedBatch, setSavedBatch] = useState<{ po_number: string; devices: SavedDevice[] } | null>(null);
@@ -140,7 +140,7 @@ export default function BatchDeviceIntake({
       imei: '',
       color: templateRow?.color || 'Black',
       gb: templateRow?.gb || '128GB',
-      condition: templateRow?.condition || 'New',
+      condition: templateRow?.condition || '',
       cost_price: templateRow ? templateRow.cost_price : (defaultSku ? String(defaultSku.cost_price || 0) : ''),
       selling_price: templateRow ? templateRow.selling_price : (defaultSku ? String(defaultSku.selling_price || 0) : '')
     };
@@ -373,7 +373,7 @@ export default function BatchDeviceIntake({
           imei: '',
           color: currentRow.color || 'Black',
           gb: currentRow.gb || '128GB',
-          condition: currentRow.condition || 'New',
+          condition: currentRow.condition || '',
           cost_price: currentRow.cost_price,
           selling_price: currentRow.selling_price
         };
@@ -1479,6 +1479,7 @@ export default function BatchDeviceIntake({
                         onChange={e => handleRowChange(idx, 'condition', e.target.value)}
                         className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-2.5 py-2 text-sm text-slate-800 dark:text-slate-200 outline-none cursor-pointer font-semibold"
                       >
+                        <option value="">— Blank —</option>
                         {CONDITION_OPTIONS.map(cond => (
                           <option key={cond} value={cond}>{cond}</option>
                         ))}
@@ -1678,6 +1679,7 @@ export default function BatchDeviceIntake({
               <div>
                 <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Condition</label>
                 <select value={bulkCondition} onChange={e => setBulkCondition(e.target.value)} className="w-full bg-slate-50 dark:bg-slate-800 border rounded px-2.5 py-1.5 text-xs">
+                  <option value="">— Blank —</option>
                   {CONDITION_OPTIONS.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>

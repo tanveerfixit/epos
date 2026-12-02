@@ -9409,7 +9409,7 @@ async function dispatchSingleTransferItem(conn, item, sourceBusinessId, sourceBr
           cleanSerial || cleanImei,
           color || null,
           gb || null,
-          condition || "Grade A",
+          condition?.trim() || null,
           cost_price || 0,
           selling_price || 0
         ]
@@ -9584,7 +9584,7 @@ var init_inventory = __esm({
               const gbMatch = productInfo.product_name.match(/\b(\d+\s*(?:GB|TB))\b/i);
               if (gbMatch) itemGb = gbMatch[1].replace(/\s+/g, "").toUpperCase();
             }
-            const itemCondition = item.condition || "New";
+            const itemCondition = item.condition?.trim() || null;
             const itemColor = item.color || null;
             await conn.execute(
               "INSERT INTO devices (business_id,branch_id,user_id,sku_id,imei,cost_price,selling_price,color,gb,`condition`,po_number,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,'in_stock')",
@@ -9778,9 +9778,10 @@ var init_inventory = __esm({
           const cleanImei = item.imei.trim();
           const itemCost = Number(item.cost_price) || 0;
           const itemSelling = Number(item.selling_price) || 0;
+          const itemCondition = item.condition?.trim() || null;
           const [devResult] = await conn.execute(
             "INSERT INTO devices (business_id,branch_id,user_id,sku_id,imei,cost_price,selling_price,color,gb,`condition`,po_number,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,'in_stock')",
-            [req.user.business_id, activeBranchId, req.userId, item.sku_id, cleanImei, itemCost, itemSelling, item.color || null, item.gb || null, item.condition || "New", finalPoNumber]
+            [req.user.business_id, activeBranchId, req.userId, item.sku_id, cleanImei, itemCost, itemSelling, item.color || null, item.gb || null, itemCondition, finalPoNumber]
           );
           const insertedDevId = devResult.insertId;
           insertedDevices.push({
@@ -9792,7 +9793,7 @@ var init_inventory = __esm({
             imei: cleanImei,
             color: item.color || "",
             gb: item.gb || "",
-            condition: item.condition || "New",
+            condition: itemCondition || "",
             cost_price: itemCost,
             selling_price: itemSelling
           });
@@ -9953,7 +9954,7 @@ var init_inventory = __esm({
         COALESCE(m.name, '') as manufacturer_name,
         COALESCE(d.gb, '') as storage,
         COALESCE(d.color, '') as color,
-        COALESCE(d.\`condition\`, 'New') as physical_condition,
+        COALESCE(d.\`condition\`, '') as physical_condition,
         COALESCE(d.cost_price, 0) as cost_price,
         COALESCE(d.selling_price, s.selling_price, 0) as selling_price,
         COALESCE(d.status, 'in_stock') as status,
@@ -10033,7 +10034,7 @@ var init_inventory = __esm({
           const manufacturerName = String(row.manufacturer_name || row.manufacturer || row.brand || "").trim();
           const storage = String(row.storage || row.gb || "").trim();
           const color = String(row.color || "").trim();
-          const condition = String(row.physical_condition || row.condition || "New").trim();
+          const condition = String(row.physical_condition || row.condition || "").trim() || null;
           const costPrice = parseFloat(row.cost_price || 0) || 0;
           const sellingPrice = parseFloat(row.selling_price || row.price || 0) || 0;
           const stockStatus = String(row.status || "in_stock").trim() || "in_stock";
