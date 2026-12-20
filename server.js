@@ -5856,6 +5856,11 @@ async function resolveBranchLabel(branchId) {
     return "Store";
   }
 }
+function hasSerializedDescription(notes, productName) {
+  const combined = `${notes || ""} ${productName || ""}`.trim();
+  if (!combined) return false;
+  return /\b\d{14,15}\b/.test(combined) || /\b(?:imei|serial|s\/n)\b/i.test(combined);
+}
 async function dispatchSerializedSaleSms(params) {
   try {
     if (!params.devices || params.devices.length === 0) return;
@@ -5864,14 +5869,20 @@ async function dispatchSerializedSaleSms(params) {
     const recipients = parseRecipients(cfg.sale_recipient_phones);
     if (recipients.length === 0) return;
     const branchName = await resolveBranchLabel(params.branchId);
+    const formatRef = (d) => {
+      if (d.imei) return `IMEI: ${d.imei}`;
+      const cleanNote = d.notes ? d.notes.trim().replace(/\s+/g, " ").slice(0, 80) : "";
+      if (cleanNote) return `Note: ${cleanNote}`;
+      if (d.device_id) return `Device #${d.device_id}`;
+      return "IMEI/Serial";
+    };
     let msg;
     if (params.devices.length === 1) {
       const d = params.devices[0];
-      const imeiLabel = d.imei ? `IMEI: ${d.imei}` : `Device #${d.device_id}`;
-      msg = `[${branchName}] Sold: ${d.product_name} (${imeiLabel}) for \u20AC${Number(d.total || 0).toFixed(2)} on ${params.invoiceNumber} by ${params.cashierName}.`;
+      msg = `[${branchName}] Sold: ${d.product_name} (${formatRef(d)}) for \u20AC${Number(d.total || 0).toFixed(2)} on ${params.invoiceNumber} by ${params.cashierName}.`;
     } else {
       const totalAmt = params.devices.reduce((s, d) => s + Number(d.total || 0), 0);
-      const summary = params.devices.map((d) => `${d.product_name} [${d.imei || `#${d.device_id}`}]`).join(", ");
+      const summary = params.devices.map((d) => `${d.product_name} [${formatRef(d)}]`).join(", ");
       msg = `[${branchName}] Sold ${params.devices.length} devices (\u20AC${totalAmt.toFixed(2)}) on ${params.invoiceNumber} by ${params.cashierName}: ${summary}`.slice(0, 320);
     }
     await sendSendmodeSms({
@@ -7023,7 +7034,9 @@ var init_invoices = __esm({
     `, [invoiceId]);
         const invoiceObj = fullInvoiceRows[0];
         if (!invoiceObj) throw new Error("Failed to retrieve created invoice record");
-        const soldSerializedItems = fullItems.filter((fi) => Boolean(fi.device_id));
+        const soldSerializedItems = fullItems.filter(
+          (fi) => Boolean(fi.device_id) || hasSerializedDescription(fi.notes, fi.product_name)
+        );
         if (soldSerializedItems.length > 0) {
           void dispatchSerializedSaleSms({
             businessId: req.user.business_id,
@@ -7032,9 +7045,10 @@ var init_invoices = __esm({
             invoiceNumber,
             cashierName: req.user?.name || "Staff",
             devices: soldSerializedItems.map((fi) => ({
-              device_id: Number(fi.device_id),
+              device_id: fi.device_id ? Number(fi.device_id) : null,
               product_name: fi.product_name || "Device",
               imei: fi.imei || null,
+              notes: fi.notes || null,
               total: Number(fi.total || 0)
             }))
           });

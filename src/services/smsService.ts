@@ -191,13 +191,25 @@ async function resolveBranchLabel(branchId?: number | null): Promise<string> {
   }
 }
 
+export function hasSerializedDescription(notes?: string | null, productName?: string | null): boolean {
+  const combined = `${notes || ''} ${productName || ''}`.trim();
+  if (!combined) return false;
+  return /\b\d{14,15}\b/.test(combined) || /\b(?:imei|serial|s\/n)\b/i.test(combined);
+}
+
 export async function dispatchSerializedSaleSms(params: {
   businessId: number;
   branchId: number;
   invoiceId: number;
   invoiceNumber: string;
   cashierName: string;
-  devices: Array<{ product_name: string; imei?: string | null; device_id: number; total: number }>;
+  devices: Array<{
+    product_name: string;
+    imei?: string | null;
+    device_id?: number | null;
+    notes?: string | null;
+    total: number;
+  }>;
 }): Promise<void> {
   try {
     if (!params.devices || params.devices.length === 0) return;
@@ -208,15 +220,22 @@ export async function dispatchSerializedSaleSms(params: {
     if (recipients.length === 0) return;
 
     const branchName = await resolveBranchLabel(params.branchId);
+    const formatRef = (d: { imei?: string | null; device_id?: number | null; notes?: string | null }) => {
+      if (d.imei) return `IMEI: ${d.imei}`;
+      const cleanNote = d.notes ? d.notes.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
+      if (cleanNote) return `Note: ${cleanNote}`;
+      if (d.device_id) return `Device #${d.device_id}`;
+      return 'IMEI/Serial';
+    };
+
     let msg: string;
     if (params.devices.length === 1) {
       const d = params.devices[0];
-      const imeiLabel = d.imei ? `IMEI: ${d.imei}` : `Device #${d.device_id}`;
-      msg = `[${branchName}] Sold: ${d.product_name} (${imeiLabel}) for €${Number(d.total || 0).toFixed(2)} on ${params.invoiceNumber} by ${params.cashierName}.`;
+      msg = `[${branchName}] Sold: ${d.product_name} (${formatRef(d)}) for €${Number(d.total || 0).toFixed(2)} on ${params.invoiceNumber} by ${params.cashierName}.`;
     } else {
       const totalAmt = params.devices.reduce((s, d) => s + Number(d.total || 0), 0);
       const summary = params.devices
-        .map(d => `${d.product_name} [${d.imei || `#${d.device_id}`}]`)
+        .map(d => `${d.product_name} [${formatRef(d)}]`)
         .join(', ');
       msg = `[${branchName}] Sold ${params.devices.length} devices (€${totalAmt.toFixed(2)}) on ${params.invoiceNumber} by ${params.cashierName}: ${summary}`.slice(0, 320);
     }

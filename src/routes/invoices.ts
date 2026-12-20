@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { pool, query, queryOne, execute, getBranchPrefix } from '../mysql.js';
 import { z } from 'zod';
 import { sendInvoiceEmail } from '../services/mailer.js';
-import { dispatchSerializedSaleSms } from '../services/smsService.js';
+import { dispatchSerializedSaleSms, hasSerializedDescription } from '../services/smsService.js';
 import { sanitizeCsvCell } from '../middleware/security.js';
 import { refundInvoiceSchema, sendInvoiceEmailSchema } from '../validators/schemas.js';
 import { ACTIVITY_TYPES, formatAuditValue, recordAudit } from '../utils/activityLogger.js';
@@ -1149,7 +1149,9 @@ router.post('/', async (req: any, res, next) => {
     const invoiceObj = (fullInvoiceRows as any[])[0];
     if (!invoiceObj) throw new Error('Failed to retrieve created invoice record');
 
-    const soldSerializedItems = (fullItems as any[]).filter(fi => Boolean(fi.device_id));
+    const soldSerializedItems = (fullItems as any[]).filter(
+      fi => Boolean(fi.device_id) || hasSerializedDescription(fi.notes, fi.product_name)
+    );
     if (soldSerializedItems.length > 0) {
       void dispatchSerializedSaleSms({
         businessId: req.user.business_id,
@@ -1158,9 +1160,10 @@ router.post('/', async (req: any, res, next) => {
         invoiceNumber,
         cashierName: req.user?.name || 'Staff',
         devices: soldSerializedItems.map(fi => ({
-          device_id: Number(fi.device_id),
+          device_id: fi.device_id ? Number(fi.device_id) : null,
           product_name: fi.product_name || 'Device',
           imei: fi.imei || null,
+          notes: fi.notes || null,
           total: Number(fi.total || 0)
         }))
       });
